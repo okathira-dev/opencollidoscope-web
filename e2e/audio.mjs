@@ -106,21 +106,19 @@ for (const isolated of [true, false]) {
   test(`record, select and play with crossOriginIsolated=${isolated}`, async (t) => {
     const page = await openSite(t, isolated);
     await page.getByText("音声を開始", { exact: true }).click();
-    await page.locator('[aria-label="録音"]:enabled').first().click();
-    await page.getByText("録音済み", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "ソロモード" }).click();
+    await page.locator('[aria-label="録音"]:enabled').click();
+    await page.getByText("録音済み", { exact: true }).waitFor();
 
-    const selection = page.getByRole("slider", { name: "選択開始位置" }).first();
+    const selection = page.getByRole("slider", { name: "選択開始位置" });
     const initial = await selection.inputValue();
-    await page
-      .locator('canvas[aria-label="波形表示"]')
-      .first()
-      .click({ position: { x: 35, y: 32 } });
+    await page.locator('canvas[aria-label="波形表示"]').click({ position: { x: 35, y: 32 } });
     await page.waitForFunction(
       ([slider, previous]) => Number(slider.value) > 0 && slider.value !== previous,
       [await selection.elementHandle(), initial],
     );
 
-    const key = page.locator('[data-relative-semitone="0"]').first();
+    const key = page.locator('[data-relative-semitone="0"]');
     await key.hover();
     assert.equal(await page.evaluate(() => window.hasOutput()), false);
     await page.mouse.down();
@@ -132,20 +130,33 @@ for (const isolated of [true, false]) {
   });
 }
 
-test("a saved preset survives a reload", async (t) => {
+test("a saved preset restores the recording duration after a reset and reload", async (t) => {
   const page = await openSite(t, true);
-  const openPresets = async () => {
+  const openAudio = async () => {
     await page.getByLabel("設定パネルを開く").click();
-    await page.getByRole("button", { name: "プリセット", exact: true }).click();
+    await page.getByRole("button", { name: "音声", exact: true }).click();
   };
-  await openPresets();
+  const duration = page.getByRole("slider", { name: "録音時間" });
+  const presets = page.getByRole("button", { name: "プリセット", exact: true });
+  await openAudio();
+  const initial = await duration.inputValue();
+  await duration.press("ArrowRight");
+  const saved = await duration.inputValue();
+  assert.notEqual(saved, initial);
+
+  await presets.click();
   await page.getByLabel("プリセット名").fill("E2E preset");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   const preset = page.getByText("E2E preset", { exact: true });
   await preset.waitFor();
+  await page.getByRole("button", { name: "設定をリセット" }).click();
+  assert.equal(await duration.inputValue(), initial);
   await page.reload();
-  await openPresets();
+  await openAudio();
+  assert.equal(await duration.inputValue(), initial);
+  await presets.click();
   await preset.waitFor();
   await page.getByRole("button", { name: "読込", exact: true }).click();
   await page.getByText('プリセット "E2E preset" を読み込みました').waitFor();
+  assert.equal(await duration.inputValue(), saved);
 });
