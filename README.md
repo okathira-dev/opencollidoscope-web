@@ -29,16 +29,20 @@ Official site: <http://collidoscope.io/>
 
 ## Usage
 
-1. Open the [live demo](https://okathira.github.io/opencollidoscope-web/) in a modern browser (Chrome, Edge, or Firefox recommended).
+1. Open the [live demo](https://okathira.github.io/opencollidoscope-web/) in a browser that supports AudioWorklet and microphone capture. The page may reload once to enable cross-origin isolation.
 2. Click **音声を開始** to initialize audio (microphone permission is required for recording).
 3. Record sound, select a region on the waveform, and play with the on-screen keyboard or a connected MIDI controller.
+
+The default **ソロ** layout shows the red player (A), the only playable instrument. Facing and stacked layouts also show a preview of the yellow player (B). Both hardware variants share the same sound engine.
+
+Microphone access requires a secure context. Use HTTPS or localhost during development. Web MIDI is optional.
 
 ## Development
 
 Prerequisites: **Node.js** `^24.15.0`, **pnpm** 11 (see `packageManager` in `package.json`).
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev          # dev server (Vite root is src/)
 pnpm check        # Biome + tsc + markdownlint
 pnpm test         # Vitest

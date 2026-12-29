@@ -11,59 +11,24 @@
 ## 全体アーキテクチャ
 
 ```mermaid
-graph TB
-    subgraph uiLayer [UI Layer]
-        MainApp
-        SynthEngine
-        WaveDisplay
-        PianoKeyboard
-        ControlPanel
-        Oscilloscope
-        ConfigPanel
-    end
-
-    subgraph logicLayer [Business Logic Layer]
-        AudioEngineManager
-        GranularSynthesizer
-        WaveRecorder
-        SelectionController
-        ParameterController
-    end
-
-    subgraph audioLayer [Audio Processing Layer]
-        AudioContext
-        MediaStream
-        RecordingWorklet
-        GranularWorklet
-        BiquadFilterNode
-        GainNode
-        AnalyserNode
-    end
-
-    subgraph stateLayer [State Management - Zustand]
-        AudioStore
-        WaveStore
-        SynthStore
-        ConfigStore
-        UIStore
-    end
-
-    MainApp --> SynthEngine
-    SynthEngine --> AudioEngineManager
-    SynthEngine --> GranularSynthesizer
-    WaveDisplay --> WaveRecorder
-    ControlPanel --> ParameterController
+flowchart TB
+    App --> SynthEngine
+    SynthEngine --> PlayerControlSurface
+    SynthEngine --> ConfigPanel
+    SynthEngine --> AudioStore
+    SynthEngine --> SynthStore
+    SynthEngine --> UIStore
+    SynthEngine --> MidiStore
+    PlayerControlSurface --> WaveDisplay
+    PlayerControlSurface --> PianoKeyboard
     ConfigPanel --> ConfigStore
-
-    AudioEngineManager --> AudioContext
-    GranularSynthesizer --> GranularWorklet
-    WaveRecorder --> RecordingWorklet
-    Oscilloscope --> AnalyserNode
-
-    AudioStore --> MainApp
+    AudioStore --> RecordingWorklet
+    AudioStore -->|チャンクの最小値と最大値| WaveStore
     WaveStore --> WaveDisplay
-    SynthStore --> SynthEngine
-    ConfigStore --> ConfigPanel
+    SynthStore --> GranularSynthesizer
+    GranularSynthesizer --> GranularWorklet
+    GranularSynthesizer --> AnalyserNode
+    AnalyserNode --> Oscilloscope
 ```
 
 ## C++ → Web 移植マッピング
@@ -74,13 +39,13 @@ graph TB
 | `EnvASR.h` | `src/domain/audio/env-asr.ts` | Worklet から import 可（純粋関数のみ） |
 | `PGranularNode` | `GranularSynthesizer` クラス | Worklet との MessagePort 統合、ボイス管理 |
 | `BufferToWaveRecorderNode` | `features/synth-engine/worklets/recording-processor.ts` | 録音 + チャンク min/max |
-| `AudioEngine` | `AudioEngineManager` | グラフ構築、パラメータ橋渡し |
+| `AudioEngine` | `audio-store.ts` + `GranularSynthesizer` | グラフ構築、パラメータ橋渡し |
 | `Wave` / `Chunk` | `features/synth-engine/components/WaveDisplay.tsx` | Canvas 描画 |
 | `Oscilloscope` | `Oscilloscope` コンポーネント | `AnalyserNode` + Canvas |
 | `ParticleController` | `ParticleSystem`（`particle-system.ts`） | `WaveDisplay` 内 Canvas 描画 |
 | `Config` | `src/domain/config/` | Zod スキーマ + `ConfigManager` |
 | `MIDI` | Web MIDI API ラッパー | `src/domain/midi/` + `midiStore` |
-| `CollidoscopeApp` | `MainApp` + Zustand stores | フレームループ → React ライフサイクル |
+| `CollidoscopeApp` | `App` + `SynthEngine` + Zustand stores | フレームループ → React ライフサイクル |
 | `Messages` / `RingBufferPack` | `AudioWorkletNode.port` | MessagePort による双方向通信 |
 | Cinder OpenGL 描画 | HTML5 Canvas | `requestAnimationFrame` |
 
@@ -154,7 +119,7 @@ Microphone
 
 ```mermaid
 flowchart LR
-    Buffer[AudioBuffer] --> Selection[Selection]
+    Buffer[Float32Array] --> Selection[Selection]
     Selection --> Granular[GranularWorklet]
     Granular --> Filter[BiquadFilterNode]
     Filter --> Gain[GainNode]
@@ -165,7 +130,7 @@ flowchart LR
 ```
 
 ```text
-AudioBuffer → GranularWorklet → BiquadFilterNode → GainNode → AudioDestination
+Float32Array → GranularWorklet → BiquadFilterNode → GainNode → AudioDestination
                      ↓                                      ↓
               CursorTriggers                         AnalyserNode → Oscilloscope
 ```
@@ -213,22 +178,21 @@ graph LR
     end
 
     subgraph components [Components]
-        MainApp
         SynthEngine
         WaveDisplay
         PianoKeyboard
-        ControlPanel
+        PlayerControlSurface
         ConfigPanel
     end
 
-    AudioStore --> MainApp
+    AudioStore --> SynthEngine
     WaveStore --> WaveDisplay
     SynthStore --> SynthEngine
     ConfigStore --> ConfigPanel
-    UIStore --> MainApp
+    UIStore --> SynthEngine
     SynthStore --> PianoKeyboard
-    SynthStore --> ControlPanel
-    WaveStore --> ControlPanel
+    SynthStore --> PlayerControlSurface
+    WaveStore --> PlayerControlSurface
 ```
 
 ### AudioStore
@@ -252,7 +216,7 @@ interface AudioState {
 }
 ```
 
-モジュールスコープで `inputGainNode` / `compressorNode` / `inputAnalyserNode` / `silentOutputNode` を保持。`getInputAnalyserNode()` はレベルメーター用に export。
+`AudioInputGraph` が入力ゲイン、コンプレッサー、入力解析、無音出力の各ノードと接続を管理する。`useInputPeakLevel` は `getInputAnalyserNode()` を通じて入力レベルを取得する。
 
 **実装メモ**:
 
@@ -309,7 +273,7 @@ interface UIState {
   isConfigPanelOpen: boolean;  // false = 最小化（デフォルト）
   configPanelTargetSection: ConfigPanelSectionId | null;  // ジャンプ先アコーディオン ID
   hardwareVariant: "original" | "new";  // デフォルト "original"
-  playerLayout: "facing" | "stacked" | "solo";  // デフォルト "facing"
+  playerLayout: "facing" | "stacked" | "solo";  // デフォルト "solo"
   isFullscreen: boolean;
 
   openConfigPanel: () => void;
@@ -335,10 +299,12 @@ interface CursorState {
   startTime: number;
 }
 
+type WaveSelection = { kind: "active"; start: number; size: number } | { kind: "empty" };
+
 interface WaveState {
   chunks: ChunkData[];
   chunkCount: number;
-  selection: { start: number; size: number; isNull: boolean };
+  selection: WaveSelection;
   cursors: Record<number, CursorState>;
   particleTriggerTick: number;
 
@@ -386,10 +352,9 @@ interface SynthState {
 
 ## コンポーネント設計
 
-### MainApp
+### App
 
-- 音声コンテキスト初期化（ユーザージェスチャー後）
-- レイアウト管理、エラーハンドリング
+`src/App.tsx` で単一の `SynthEngine` を描画する。音声の初期化とエラー表示は `SynthEngine` が担当する。
 
 ### SynthEngine
 
@@ -397,11 +362,10 @@ interface SynthState {
 interface SynthEngineProps {
   engineId: number;
   color: string;
-  position: "primary" | "secondary";
 }
 ```
 
-Phase 1 では `engineId=0` のみ。子コンポーネント（WaveDisplay, ControlPanel, PianoKeyboard）を統合。
+Phase 1 では `engineId=0` のみ。子コンポーネント（WaveDisplay, PlayerControlSurface, PianoKeyboard）を統合。
 
 **演奏面の配置（M2.5 完了）**: `PlayerControlSurface` が `original-layout.ts` / `new-layout.ts`（180 度投影）で A/B 両面を駆動。配置の正本は [layout-specs/](layout-specs/README.md) の kebab-case ブロック名。オリジナル版は `PlayerModule` + 横スライダー、新版は `NewPlayerModule` + `VerticalMobileKnob`（縦レール + ホイール）+ C3-C6 鍵盤。A 側は機能配線済み（M3 までにループ・フィルター・視覚 FB 完了）、B 側は配置のみ。筐体バリアント切替は `VariantSwitcher`（`uiStore.hardwareVariant`）。プレイヤー配置モード（向き合い/二段/ソロ）は `uiStore.playerLayout` + `SynthEngine` 上部の ToggleButtonGroup。**M4**: フルスクリーントグルボタンを同エリアに追加。**音量導線**: ツールバー左端の `VolumeStatusBar` が入力レベルと「音量（アテニュエーション）」（`config.audio.attenuation`、0-1）を常時表示し、クリックで `ConfigPanel` の「マイク入力」/「音声」セクションを開く。
 
@@ -465,7 +429,7 @@ M4 で `ParticleSystem` を統合（グレイントリガー時にパーティ�
 
 ```typescript
 class GranularSynthesizer {
-  setAudioBuffer(buffer: AudioBuffer): void;
+  setAudioBuffer(buffer: Float32Array): void;
   setSelection(start: number, size: number): void;
   noteOn(midiNote: number): void;
   noteOff(midiNote: number): void;
@@ -527,7 +491,7 @@ src/features/synth-engine/
 ├── SynthEngine.tsx
 ├── components/
 │   ├── WaveDisplay.tsx
-│   ├── ControlPanel.tsx
+│   ├── PlayerControlSurface.tsx
 │   ├── PianoKeyboard.tsx
 │   └── Oscilloscope.tsx
 ├── worklets/
@@ -537,28 +501,18 @@ src/features/synth-engine/
 └── index.ts
 ```
 
-### 録音バッファ共有（パフォーマンス優先）
+### 録音から再生までのバッファ管理
 
-```mermaid
-flowchart TB
-    subgraph isolated [crossOriginIsolated 時]
-        SAB[SharedArrayBuffer]
-        RecW[recording Worklet] --> SAB
-        GranW[granular Worklet] --> SAB
-        Main[メインスレッド] --> SAB
-    end
+`src/stores/audio-store.ts` の `startRecording` が録音ごとに共有メモリの利用可否を調べる。
 
-    subgraph fallback [未隔離時フォールバック]
-        AB[AudioBuffer]
-        RecW2[recording Worklet] -->|postMessage| AB
-        AB --> GranW2[granular Worklet]
-    end
-```
+| 経路 | 録音中 | 録音完了時 |
+| --- | --- | --- |
+| 共有可能 | メインスレッドで確保した `SharedArrayBuffer` に録音 Worklet が書き込む | 完了通知を受け、メインスレッドで同じメモリを読む |
+| 共有不可 | 録音 Worklet 内の `Float32Array` に書き込む | 完了メッセージに配列を含め、基になる `ArrayBuffer` の所有権をメインスレッドに移す |
 
-| 方式 | 用途 |
-| --- | --- |
-| `SharedArrayBuffer` | 本番・隔離済み環境。録音と再生が同一メモリを参照 |
-| `postMessage` + コピー | `crossOriginIsolated` が false のとき（開発初回、coi 未導入） |
+どちらの経路でも、完了時に `finalizeRecordedBuffer` がサンプルを新しい `Float32Array` にコピーする。ピーク正規化が有効なときはこの配列を正規化し、波形表示用のチャンクを再計算する。
+
+`SynthEngine` は録音バッファの変更を検知して再生側に同期する。`GranularSynthesizer.setAudioBuffer` が再生用のコピーを作り、`postMessage` で再生 Worklet へ転送する。これにより転送後も Store に録音データが残る。
 
 **GitHub Pages**: カスタム HTTP ヘッダが使えないため、[coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) で Service Worker 経由の COOP/COEP 注入を行う（スパイクで検証済み。`vite.config.ts` のプラグインが `dist/` に同梱）。初回訪問時にページリロードが発生する点に留意。
 
@@ -639,19 +593,19 @@ flowchart LR
 | 音声 | AudioWorklet でメインスレッド非ブロッキング。グレインプール再利用 |
 | React | `useMemo`, `useCallback`, `React.memo` で再描画抑制 |
 | Canvas | `requestAnimationFrame`、必要領域のみ再描画 |
-| メモリ | AudioBuffer の適切な解放、Worklet 内プール管理 |
+| メモリ | 再生用バッファの転送、Worklet 内プール管理 |
 
 ## エラーハンドリング
 
 | エラー種別 | 対応 |
 | --- | --- |
-| マイク権限拒否 | `AudioPermissionError`、UI で再試行案内 |
+| マイク権限拒否 | 初期化に失敗した場合は音声コンテキストを閉じてエラーメッセージを表示 |
 | AudioWorklet 非対応 | ブラウザ要件を表示 |
-| 非セキュアコンテキスト | HTTPS 必須の案内 |
-| Worklet 読み込み失敗 | `AudioWorkletError`、フォールバックなし（必須機能） |
+| 非セキュアコンテキスト | HTTPS または localhost の案内 |
+| Worklet 読み込み失敗 | 初期化エラーを表示。録音・再生ともに Worklet が必要 |
 | 設定 JSON 不正 | Zod 検証エラーをユーザーに表示 |
 
-起動時に `checkSecureContext()` と `checkAudioWorkletSupport()` を実行。
+「音声を開始」を押すと、`initializeAudio` が `window.isSecureContext` と `AudioWorkletNode` の有無を確認し、録音 Worklet の登録とマイクの初期化を行う。その後に `initializeSynth` が再生 Worklet を登録する。
 
 ## テスト戦略
 
@@ -660,9 +614,11 @@ flowchart LR
 | 単体 | 設定ドメイン、ユーティリティ、エンベロープ計算 | Vitest（node / jsdom） |
 | コンポーネント | UI コンポーネント | Vitest + Testing Library |
 | 統合 | Store ↔ ドメインロジック | Vitest |
-| E2E | 録音・演奏フロー | Playwright（将来） |
+| E2E | 録音・波形選択・鍵盤再生、設定のリセットと再読み込み後のプリセット復元 | Playwright + Chromium |
 
-音声 Worklet はブラウザ依存のため、核心アルゴリズム（Hann 窓、補間、ピッチ計算）は純粋関数として `src/domain/audio/` に切り出し、node 環境でテスト可能にする。
+音声処理の計算は `src/domain/audio/` の純粋関数で検証する。録音・再生 Worklet のバッファの受け渡しは `worklets/buffer.test.ts` で検査する。
+
+`pnpm build` 後に `pnpm test:e2e` を実行すると、`e2e/audio.mjs` が分離ヘッダーを付けずに `dist/` をサブパスで配信する。録音・再生テストは通常の Service Worker 登録と、登録を抑止した非分離環境の両方で行う。疑似マイクから 440 Hz の音を入力し、鍵盤を押す前後の信号を `AnalyserNode` で測る。実機のマイク、スピーカー、MIDI 機器の確認は含まない。
 
 ## ディレクトリ構成
 
@@ -673,17 +629,16 @@ src/
 ├── features/
 │   └── synth-engine/           # Phase 1 の主機能
 │       ├── SynthEngine.tsx     # メインコンポーネント
-│       ├── components/         # WaveDisplay, ControlPanel 等
+│       ├── components/         # WaveDisplay, PlayerControlSurface 等
 │       ├── worklets/           # recording / granular（TypeScript）
-│       ├── hooks/              # useRecording, useGranular 等
-│       └── index.ts            # SynthEngine のみ re-export
-├── components/                 # 汎用 UI（Button, Layout 等）
+│       ├── hooks/              # useInputPeakLevel, useSelectionWheel 等
+│       └── index.ts            # SynthEngine, SynthEngineProps
 ├── domain/
 │   ├── config/                 # 実装済み
 │   ├── audio/                  # 純粋関数（Worklet とテストで共有）
 │   └── midi/                   # Web MIDI ラッパー（M4 実装済み）
 ├── stores/                     # グローバル Zustand（Audio, Wave, Synth, Config, UI, Midi）
-├── hooks/                      # アプリ全体のフック
+├── utils/                      # スライダー値の変換など
 ├── test/                       # setup, test-utils
 ├── App.tsx
 └── main.tsx
@@ -693,7 +648,7 @@ src/
 
 **設定 UI**: `ConfigPanel` は **M1 から** `features/synth-engine/components/` に常設（`Drawer` + `Accordion`）。`ConfigStore` と同時に導入し、マイルストーンごとにアコーディオンセクションを増やす。プリセット・JSON・MIDI セクションは M4 で追加済み。
 
-## 今後の拡張
+## 拡張案（未実装）
 
 1. **Phase 2**: `SynthEngine` の複製、Store の `engineId` 分離、縦分割レイアウト
 2. **Web MIDI**: CC マッピングの学習機能
