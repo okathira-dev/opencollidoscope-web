@@ -9,11 +9,13 @@ Open Collidoscope Web の設計ドキュメント。**同じ内容を複数フ�
 | **電子的つながり**（MIDI、Store キー、マッピング） | [ui-mapping.md — 電子的対応](ui-mapping.md#電子的対応正本) | [original-analysis.md — MIDI 制御・処理式](original-analysis.md#midi-制御) |
 | **物理コントロール形状** | [ui-mapping.md — 物理コントロール形状](ui-mapping.md#物理コントロール形状資料ベース) | Introduction PDF |
 | **筐体・Web 配置** | [layout-specs/README.md](layout-specs/README.md)（`<variant>/layout.html`、kebab-case ブロック名） | [hardware-layout.md](hardware-layout.md)（暫定図・座標系） |
-| **Web 実装ギャップ** | [ui-mapping.md — Web 版 UI 実装状態](ui-mapping.md#web-版-ui-実装状態) | [Scratchpad.md](../Scratchpad.md) |
+| **Web 実装ギャップ** | [ui-mapping.md — Web 版 UI 実装状態](ui-mapping.md#web-版-ui-実装状態) | — |
 | **機能要件・マイルストーン** | [web-spec.md](web-spec.md) | — |
 | **アーキテクチャ・Store** | [web-design.md](web-design.md) | — |
 | **オリジナル C++ 分析** | [original-analysis.md](original-analysis.md) | — |
 | **座標系・一次資料索引** | [hardware-layout.md — 座標系](hardware-layout.md#座標系用語定義) | — |
+
+Phase 1 の設計判断や不具合修正の経緯は [実装記録](phase-1-history.md) に残している。
 
 ### 信頼度の原則
 
