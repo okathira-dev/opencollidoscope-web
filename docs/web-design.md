@@ -216,7 +216,7 @@ interface AudioState {
 }
 ```
 
-モジュールスコープで `inputGainNode` / `compressorNode` / `inputAnalyserNode` / `silentOutputNode` を保持。`getInputAnalyserNode()` はレベルメーター用に export。
+`AudioInputGraph` が入力ゲイン、コンプレッサー、入力解析、無音出力の各ノードと接続を管理する。`useInputPeakLevel` は `getInputAnalyserNode()` を通じて入力レベルを取得する。
 
 **実装メモ**:
 
@@ -273,7 +273,7 @@ interface UIState {
   isConfigPanelOpen: boolean;  // false = 最小化（デフォルト）
   configPanelTargetSection: ConfigPanelSectionId | null;  // ジャンプ先アコーディオン ID
   hardwareVariant: "original" | "new";  // デフォルト "original"
-  playerLayout: "facing" | "stacked" | "solo";  // デフォルト "facing"
+  playerLayout: "facing" | "stacked" | "solo";  // デフォルト "solo"
   isFullscreen: boolean;
 
   openConfigPanel: () => void;
@@ -299,10 +299,12 @@ interface CursorState {
   startTime: number;
 }
 
+type WaveSelection = { kind: "active"; start: number; size: number } | { kind: "empty" };
+
 interface WaveState {
   chunks: ChunkData[];
   chunkCount: number;
-  selection: { start: number; size: number; isNull: boolean };
+  selection: WaveSelection;
   cursors: Record<number, CursorState>;
   particleTriggerTick: number;
 
@@ -612,7 +614,7 @@ flowchart LR
 | 単体 | 設定ドメイン、ユーティリティ、エンベロープ計算 | Vitest（node / jsdom） |
 | コンポーネント | UI コンポーネント | Vitest + Testing Library |
 | 統合 | Store ↔ ドメインロジック | Vitest |
-| E2E | 録音・波形選択・鍵盤再生、プリセット保存と再読み込み | Playwright + Chromium |
+| E2E | 録音・波形選択・鍵盤再生、設定のリセットと再読み込み後のプリセット復元 | Playwright + Chromium |
 
 音声処理の計算は `src/domain/audio/` の純粋関数で検証する。録音・再生 Worklet のバッファの受け渡しは `worklets/buffer.test.ts` で検査する。
 

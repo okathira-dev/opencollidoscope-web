@@ -33,7 +33,7 @@ Official site: <http://collidoscope.io/>
 2. Click **音声を開始** to initialize audio (microphone permission is required for recording).
 3. Record sound, select a region on the waveform, and play with the on-screen keyboard or a connected MIDI controller.
 
-Only the red player (A) is playable. Facing and stacked layouts also show the yellow player (B) as a preview. Choose **ソロ** to hide it. Both hardware variants share the same sound engine.
+The default **ソロ** layout shows the red player (A), the only playable instrument. Facing and stacked layouts also show a preview of the yellow player (B). Both hardware variants share the same sound engine.
 
 Microphone access requires a secure context. Use HTTPS or localhost during development. Web MIDI is optional.
 
