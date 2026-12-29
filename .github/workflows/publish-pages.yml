@@ -6,6 +6,11 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Skip deployment if main advanced after the bot merge
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -14,11 +19,12 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 concurrency:
-  group: "pages"
+  group: ${{ inputs.expected_sha && inputs.expected_sha != github.sha && github.run_id || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' && (!inputs.expected_sha || inputs.expected_sha == github.sha)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
