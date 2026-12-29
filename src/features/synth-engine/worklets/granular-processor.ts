@@ -410,7 +410,7 @@ class GranularProcessor extends AudioWorkletProcessor {
   }
 
   private setBuffer(buffer: Float32Array | SharedArrayBuffer): void {
-    this.buffer = buffer instanceof SharedArrayBuffer ? new Float32Array(buffer) : buffer;
+    this.buffer = buffer instanceof Float32Array ? buffer : new Float32Array(buffer);
     this.ensureVoices();
     this.applyBufferToVoices();
   }

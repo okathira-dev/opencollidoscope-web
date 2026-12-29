@@ -69,7 +69,9 @@ class RecordingProcessor extends AudioWorkletProcessor {
   }
 
   private usesSharedBuffer(): boolean {
-    return this.buffer?.buffer instanceof SharedArrayBuffer;
+    return (
+      typeof SharedArrayBuffer !== "undefined" && this.buffer?.buffer instanceof SharedArrayBuffer
+    );
   }
 
   private reportChunkIfNeeded(): void {
