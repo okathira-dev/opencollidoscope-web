@@ -31,3 +31,7 @@ Open Collidoscope Web の設計ドキュメント。**同じ内容を複数フ�
 | [original-analysis.md](original-analysis.md) | C++ / Teensy / 処理式 / ピン配線 | MIDI 一覧表、形状一覧表 |
 | [web-spec.md](web-spec.md) | マイルストーン、機能要件、設定値 | 配置図、コンポーネント状態の重複 |
 | [web-design.md](web-design.md) | React / Store / Worklet 設計 | UI 配置の詳細 |
+
+## 公開手順
+
+- [旧 GitHub Pages からの移行と設定の引き継ぎ](pages-migration/README.md)
