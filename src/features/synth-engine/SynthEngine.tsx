@@ -43,7 +43,7 @@ import { PlayerControlSurface } from "./components/PlayerControlSurface.tsx";
 import { VariantSwitcher } from "./components/VariantSwitcher.tsx";
 import { VolumeStatusBar } from "./components/VolumeStatusBar.tsx";
 
-const SOURCE_CODE_URL = "https://github.com/okathira-dev/opencollidoscope-web";
+const SOURCE_CODE_URL = "https://github.com/okathira/opencollidoscope-web";
 
 export interface SynthEngineProps {
   engineId: number;

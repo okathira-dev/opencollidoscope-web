@@ -2,7 +2,7 @@
 
 A browser-based port of [Open Collidoscope](https://code.soundsoftware.ac.uk/projects/opencollidoscope) — an interactive granular synthesizer where you record sound, explore it visually, and play it like a musical instrument.
 
-**Live demo:** <https://okathira-dev.github.io/opencollidoscope-web/>
+**Live demo:** <https://okathira.github.io/opencollidoscope-web/>
 
 ![Open Collidoscope Web App UI](src/public/thumbnail.png)
 
@@ -29,7 +29,7 @@ Official site: <http://collidoscope.io/>
 
 ## Usage
 
-1. Open the [live demo](https://okathira-dev.github.io/opencollidoscope-web/) in a modern browser (Chrome, Edge, or Firefox recommended).
+1. Open the [live demo](https://okathira.github.io/opencollidoscope-web/) in a modern browser (Chrome, Edge, or Firefox recommended).
 2. Click **音声を開始** to initialize audio (microphone permission is required for recording).
 3. Record sound, select a region on the waveform, and play with the on-screen keyboard or a connected MIDI controller.
 
