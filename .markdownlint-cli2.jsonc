@@ -3,6 +3,5 @@
     "default": true,
     "MD013": false
   },
-  "gitignore": true,
-  "ignores": [".serena/**"]
+  "gitignore": true
 }

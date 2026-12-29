@@ -1,11 +1,8 @@
-# Scratchpad
+# Phase 1 の実装記録
 
-このファイルは、タスクの計画と進捗状況を追跡するためのスクラッチパッドとして使用されます。
-（`.cursor/rules/global.mdc`のルールに従って管理されています）
+単一エンジン版の開発当時の作業記録。現在の仕様や実装状況は[設計資料の索引](README.md)から参照する。
 
-## 現在のタスク
-
-**次フェーズの優先順位**:
+## 当時の次期開発候補（優先順）
 
 1. **i18n** — 多言語対応（UI テキスト）
 2. **Phase 2** — 第 2 音声処理システム（Wave 1 / 黄色波形）
@@ -17,7 +14,7 @@
 ### 方針確定（配置 vs 電子）
 
 - [x] 配置（空間）の正本を `docs/layout-specs/<variant>/layout.html` + `layout.css` に確定。Web は `PlayerModule`（6×12）で再現（実行時に layout-specs を直接読み込まない）
-- [x] 電子的つながり（MIDI・処理式・Store キー）の正本を [ui-mapping.md — 電子的対応](docs/ui-mapping.md#電子的対応正本) · [original-analysis.md](docs/original-analysis.md) に確定
+- [x] 電子的つながり（MIDI・処理式・Store キー）の正本を [ui-mapping.md — 電子的対応](ui-mapping.md#電子的対応正本) · [original-analysis.md](original-analysis.md) に確定
 - [x] バリアント切替でも MIDI / Store は不変と明文化
 - [x] ドキュメント同期（ui-mapping / web-spec / web-design / layout-specs / hardware-layout）
 
@@ -172,7 +169,7 @@ TDD 基盤・設定ドメイン
 
 ## 技術判断（確定済み）
 
-ドキュメント管轄の詳細: [docs/README.md](docs/README.md)
+ドキュメント管轄の詳細は [docs/README.md](README.md) を参照。
 
 | 項目 | 決定 |
 | --- | --- |

@@ -666,7 +666,7 @@ flowchart LR
 
 ## ディレクトリ構成
 
-[coding-rules.mdc](.cursor/rules/coding-rules.mdc) に準拠。機能単位は `features/` にコロケーションする。
+機能固有のコンポーネントやフックは `src/features/` 内の対応する機能ディレクトリにまとめる。
 
 ```text
 src/
