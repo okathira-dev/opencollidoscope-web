@@ -16,13 +16,22 @@ const merged = {
 };
 const open = { ...merged, state: "open", merged: false, auto_merge: { enabled_by: bot } };
 
-async function dispatches({ match = merged, polls = [merged], main = "merged", runs = [] } = {}) {
+async function dispatches({
+  match = merged,
+  polls = [merged],
+  main = "merged",
+  runs = [],
+  trigger = "Node.js CI",
+  ci = [],
+} = {}) {
   const calls = [];
   const run = (command, ...args) => {
     if (command === "workflow") return calls.push(args);
     assert.equal(command, "api");
     const path = args[0].slice(`repos/${repo}/`.length);
     switch (path) {
+      case "actions/workflows/node.js.yml/runs?event=pull_request&head_sha=tested&per_page=1":
+        return JSON.stringify({ workflow_runs: ci });
       case "commits/tested/pulls":
         return JSON.stringify([match]);
       case "pulls/42":
@@ -35,12 +44,12 @@ async function dispatches({ match = merged, polls = [merged], main = "merged", r
         assert.fail(path);
     }
   };
-  await publishIfMerged(repo, "tested", run, async () => {});
+  await publishIfMerged(repo, "tested", trigger, run, async () => {});
   return calls;
 }
 
 test("waits for bot merge and allows retry after a failed deployment", async () => {
-  const runs = [{ status: "completed", conclusion: "failure" }];
+  const runs = [{ display_title: "Pages merged", status: "completed", conclusion: "failure" }];
   assert.deepEqual(await dispatches({ polls: [open, merged], runs }), [
     ["run", "publish-pages.yml", "--repo", repo, "--ref", "main", "-f", "expected_sha=merged"],
   ]);
@@ -66,8 +75,29 @@ test("ignores other authors, forks, targets, changed heads and manual merges", a
 test("skips superseded, active or successful deployments", async () => {
   assert.deepEqual(await dispatches({ main: "newer" }), []);
   for (const run of [{ status: "queued" }, { status: "completed", conclusion: "success" }]) {
-    assert.deepEqual(await dispatches({ runs: [run] }), []);
+    assert.deepEqual(await dispatches({ runs: [{ ...run, display_title: "Pages merged" }] }), []);
   }
+});
+
+test("a stale dispatch targeting A cannot suppress publication of B on the same ref", async () => {
+  for (const status of ["queued", "in_progress", "completed"]) {
+    const runs = [{ display_title: "Pages older", status, conclusion: "success" }];
+    assert.equal((await dispatches({ runs })).length, 1);
+  }
+});
+
+test("a late auto-merge completion rechecks the tested commit and requires successful CI", async () => {
+  const trigger = "Dependabot auto-merge";
+  const success = { conclusion: "success", head_repository: { full_name: repo } };
+  assert.deepEqual(await dispatches({ polls: [{ ...open, auto_merge: null }] }), []);
+  for (const ci of [
+    [],
+    [{ ...success, conclusion: "failure" }],
+    [{ ...success, head_repository: { full_name: "fork/project" } }],
+  ]) {
+    assert.deepEqual(await dispatches({ trigger, ci }), []);
+  }
+  assert.equal((await dispatches({ trigger, ci: [success], polls: [open, merged] })).length, 1);
 });
 
 test("surfaces delayed auto-merge but skips PRs without auto-merge", async () => {

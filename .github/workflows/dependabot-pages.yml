@@ -2,7 +2,8 @@ name: Publish Pages after Dependabot auto-merge
 
 on:
   workflow_run:
-    workflows: ["Node.js CI"]
+    # CI より自動マージの設定が遅れた場合も、その完了時に再照合する。
+    workflows: ["Node.js CI", "Dependabot auto-merge"]
     types: [completed]
     branches: ["dependabot/**"]
 
@@ -31,8 +32,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER_NAME: ${{ github.event.workflow_run.name }}
         run: |
           node --input-type=module <<'JS'
           import { publishIfMerged } from "./.github/scripts/dependabot-pages.mjs";
-          console.log(await publishIfMerged(process.env.GITHUB_REPOSITORY, process.env.HEAD_SHA));
+          const { GITHUB_REPOSITORY, HEAD_SHA, TRIGGER_NAME } = process.env;
+          console.log(await publishIfMerged(GITHUB_REPOSITORY, HEAD_SHA, TRIGGER_NAME));
           JS

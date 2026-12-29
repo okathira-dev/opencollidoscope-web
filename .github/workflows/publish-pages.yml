@@ -1,6 +1,7 @@
 # ref: https://ja.vitejs.dev/guide/static-deploy.html#github-pages
 # 静的コンテンツを GitHub Pages にデプロイするためのワークフロー
 name: Deploy static content to Pages
+run-name: Pages ${{ inputs.expected_sha || github.sha }}
 
 on:
   push:
