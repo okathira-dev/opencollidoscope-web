@@ -4,13 +4,7 @@ export type HardwareVariant = "original" | "new";
 export type PlayerLayout = "facing" | "stacked" | "solo";
 
 export type ConfigPanelSectionId =
-  | "audio"
-  | "mic-input"
-  | "granular"
-  | "filter"
-  | "visual"
-  | "preset"
-  | "midi";
+  "audio" | "mic-input" | "granular" | "filter" | "visual" | "preset" | "midi";
 
 interface UIState {
   isConfigPanelOpen: boolean;

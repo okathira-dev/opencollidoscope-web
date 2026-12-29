@@ -35,7 +35,7 @@ Official site: <http://collidoscope.io/>
 
 ## Development
 
-Prerequisites: **Node.js** `^24.14.0`, **pnpm** 11 (see `packageManager` in `package.json`).
+Prerequisites: **Node.js** `^24.15.0`, **pnpm** 11 (see `packageManager` in `package.json`).
 
 ```bash
 pnpm install
