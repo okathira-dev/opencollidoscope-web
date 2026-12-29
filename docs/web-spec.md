@@ -318,7 +318,7 @@ Phase 1 では **プレイヤー A（Wave 0・赤）** を機能面の基準と�
 
 | 領域 | 技術 |
 | --- | --- |
-| フロントエンド | React 19, TypeScript 6 |
+| フロントエンド | React 19, TypeScript 7 |
 | ビルド | Vite 8（ルートは `src/`） |
 | UI | MUI 9 |
 | 状態管理 | Zustand |
@@ -326,7 +326,7 @@ Phase 1 では **プレイヤー A（Wave 0・赤）** を機能面の基準と�
 | 描画 | HTML5 Canvas |
 | 設定検証 | Zod |
 | パッケージ管理 | pnpm 11 |
-| Node.js | ^24.14.0 |
+| Node.js | ^24.15.0 |
 
 **音声ライブラリ**: 高レベル抽象化（Tone.js 等）は使わない。オリジナル `PGranular` の挙動を追いながら移植するため、Web Audio API と AudioWorklet を直接使う。
 
@@ -373,7 +373,7 @@ AudioWorklet 対応が必須:
 
 | 項目 | 内容 |
 | --- | --- |
-| ツールチェーン | Node.js ^24.14.0 / TypeScript 6 / Vite 8 など最新寄り |
+| ツールチェーン | Node.js ^24.15.0 / TypeScript 7 / Vite 8 |
 | Vite の `root` | リポジトリ直下ではなく `src/` |
 | 品質ツールの分離 | TS/JS は Biome、Markdown は markdownlint-cli2 |
 | pre-commit | staged ファイルに Biome、プロジェクト全体に `tsc --noEmit` |
