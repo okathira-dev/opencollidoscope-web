@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Open Collidoscope の移転と設定の保存</title>
+    <style>
+      :root { color-scheme: light dark; font: 1rem/1.7 system-ui, sans-serif; }
+      main { max-width: 38rem; margin: 8vh auto; padding: 1rem; overflow-wrap: anywhere; }
+      h1 { font-size: 1.5rem; line-height: 1.4; }
+      li { margin-block: .6rem; }
+      a { text-underline-offset: .2em; }
+      .open { display: inline-block; background: #1649b0; color: white; padding: .6rem 1rem; border-radius: .5rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Open Collidoscope は移転しました</h1>
+      <noscript>設定を取り出すには JavaScript を有効にしてページを再読み込みしてください。</noscript>
+      <p id="warning" role="alert" hidden>保存内容の一部を確認できませんでした。元のサイトのデータを消さずに、ブラウザーの設定をご確認ください。</p>
+      <section id="recovery" hidden>
+        <h2>設定を引き継ぐ</h2>
+        <p>このブラウザーに保存された設定は自動では移りません。必要なファイルをこの端末に保存してください。録音は含まれません。</p>
+        <ul id="downloads"></ul>
+        <p>新しいサイトで既に使っている設定は、先に JSON で保存してください。古いファイルにない項目が前の設定のまま残るため、ファイルを読み込むたびに次の手順を繰り返します。</p>
+        <ol>
+          <li>「設定をリセット」を押します。</li>
+          <li>「プリセット」で JSON を1件インポートします。</li>
+          <li>プリセット名を入力して保存します。同名のプリセットは上書きされます。</li>
+        </ol>
+        <p>最後にもう一度リセットして「現在の設定」をインポートします。</p>
+      </section>
+      <a class="open" id="destination" href="https://okathira.github.io/opencollidoscope-web/">新しいサイトを開く</a>
+    </main>
+    <script>
+      // このファイルは移管後に旧サイトのパスにだけ配置する。
+      if (location.origin === "https://okathira-dev.github.io" &&
+          /^\/opencollidoscope-web\/(index\.html)?$/.test(location.pathname)) {
+        const warning = document.getElementById("warning");
+        const downloads = document.getElementById("downloads");
+        const isObject = value => value && typeof value === "object" && !Array.isArray(value);
+
+        const download = (label, filename, value) => {
+          const link = document.createElement("a");
+          link.textContent = label;
+          link.download = `${filename}.json`;
+          link.href = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
+          const item = document.createElement("li");
+          item.append(link);
+          downloads.append(item);
+        };
+
+        const read = (key, handle) => {
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw === null) return;
+            const value = JSON.parse(raw);
+            if (!isObject(value)) throw new Error();
+            handle(value);
+          } catch {
+            warning.hidden = false;
+          }
+        };
+
+        read("collidoscope-config", value => download("現在の設定", "collidoscope-config", value));
+        read("collidoscope-presets", presets => {
+          let number = 0;
+          for (const [name, value] of Object.entries(presets)) {
+            if (!isObject(value)) {
+              warning.hidden = false;
+              continue;
+            }
+            number++;
+            download(`プリセット ${number}「${name}」`, `collidoscope-preset-${number}`, value);
+          }
+        });
+
+        if (downloads.childElementCount) {
+          document.getElementById("recovery").hidden = false;
+        } else if (warning.hidden) {
+          location.replace(document.getElementById("destination").href);
+        }
+      }
+    </script>
+  </body>
+</html>
