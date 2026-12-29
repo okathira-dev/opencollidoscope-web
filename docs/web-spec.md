@@ -17,19 +17,19 @@
 
 ## フェーズ戦略
 
-### Phase 1: 単一音声処理システム（現在のフォーカス）
+### Phase 1 の実装範囲
 
 - 赤色波形（Wave 0）のみ実装
 - 録音、波形表示、グラニュラーシンセ、フィルター、オシロスコープ、パーティクルを単一エンジンで完成
-- UI/UX の最適化に集中
+- 「向き合い」「二段」では B 側の配置も表示する。演奏できるのは A 側のみ。「ソロ」では B 側を隠す
 
-### Phase 2: デュアル音声処理システム
+### Phase 2 の構想（未実装）
 
 - 黄色波形（Wave 1）の追加
 - 状態管理の分離（エンジンごとの Store）
 - 画面縦分割レイアウト（オリジナル同様、Wave 1 は反転表示）
 
-コンポーネントは Phase 1 から `engineId` を受け取れる形で設計し、Phase 2 で複製可能にする。
+現在は `App` が `engineId={0}` の `SynthEngine` を 1 つ描画する。筐体と表示モードを切り替えても音声エンジンは共通。
 
 ## ハードウェアバージョンと Web 版 UI 方針
 
@@ -45,7 +45,7 @@
 
 ## Phase 1 マイルストーン
 
-仕様上 Phase 1 に含まれる機能を、実装順に分割する。**M1〜M4 は完了**（単一エンジンで演奏・拡張運用まで到達）。次は Phase 2（Wave 1 / 黄色波形）。
+仕様上 Phase 1 に含まれる機能を、実装順に分割する。**M1〜M4 は完了**（単一エンジンで演奏・拡張運用まで到達）。経緯は [Phase 1 の実装記録](phase-1-history.md) にまとめた。
 
 | マイルストーン | 目標 | 含む機能 |
 | --- | --- | --- |
@@ -57,7 +57,7 @@
 
 **設定 UI**: デバッグとパラメータ確認のため、**M1 から折りたたみ式の設定パネルを常設**する（`Drawer` + `Accordion`、MUI `Tabs` は未使用）。普段は最小化（歯車 FAB）し、クリックで展開して GUI から `ConfigManager` 経由で値を変更できる。プリセット保存・JSON 入出力は **M4** で `ConfigPanel`「プリセット」セクションに実装済み。
 
-**調査タスク**（M1 の先頭で実施。未完了でも postMessage フォールバックで継続可）:
+### M1 で検証済みの項目
 
 - [x] Vite `?worker&url` による Worklet の TypeScript ビルド（`spike-processor` で `addModule`・440Hz 出力を確認）
 - [x] GitHub Pages 向け [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) による COOP/COEP 迂回（`crossOriginIsolated` / `SharedArrayBuffer` を確認。初回リロードあり）
@@ -330,11 +330,7 @@ Phase 1 では **プレイヤー A（Wave 0・赤）** を機能面の基準と�
 
 **音声ライブラリ**: 高レベル抽象化（Tone.js 等）は使わない。オリジナル `PGranular` の挙動を追いながら移植するため、Web Audio API と AudioWorklet を直接使う。
 
-**録音バッファ共有（パフォーマンス優先）**:
-
-1. **優先**: `SharedArrayBuffer` でメインスレッドと Worklet が同一バッファを参照（オリジナルの録音・再生共有に近い）
-2. **条件**: `crossOriginIsolated === true`（COOP/COEP）。GitHub Pages では [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) による迂回を M1 前に検証する
-3. **フォールバック**: 未隔離環境では `postMessage` + `AudioBuffer` コピー（初回ロード・開発時の保険）
+録音時は `SharedArrayBuffer` が使えればメインスレッドと録音 Worklet でバッファを共有する。使えない場合も録音と演奏ができる。完了時の転送、正規化と再生用コピーの流れは [設計書](web-design.md#録音から再生までのバッファ管理) を参照。
 
 ### 品質・テスト
 
@@ -346,26 +342,20 @@ Phase 1 では **プレイヤー A（Wave 0・赤）** を機能面の基準と�
 | `@testing-library/react` | コンポーネントテスト |
 | `@vitest/coverage-v8` | カバレッジ |
 | Husky + lint-staged | pre-commit（Biome, tsc, vitest related, markdownlint） |
-| GitHub Actions | check → test:coverage → build |
-| Playwright | E2E（将来、CI 未設定） |
+| GitHub Actions | Pages 用スクリプトのテスト → check → test:coverage → build → test:e2e |
+| Playwright | Chromium で録音・波形選択・鍵盤再生・プリセットの永続化を検証 |
+
+[CI と同じ検証手順](../AGENTS.md#検証) では、アプリ、Worklet、Vite と Vitest の設定をそれぞれ型検査する。
 
 ## 対応ブラウザ
 
-AudioWorklet 対応が必須:
-
-| ブラウザ | 最低バージョン |
-| --- | --- |
-| Chrome | 66+ |
-| Firefox | 76+ |
-| Safari | 14.1+ |
-| Edge | 79+ |
+音声機能には Web Audio API、AudioWorklet、`getUserMedia` が必要。Web MIDI は外部機器を使う場合のみ必要。CI で確認するのは Playwright に対応する Chromium で、ブラウザごとの最低バージョンは設定していない。
 
 ## セキュリティ・実行要件
 
-- **HTTPS 必須**: AudioWorklet はセキュアコンテキストでのみ動作
-- **ユーザージェスチャー**: 音声再生にはユーザー操作が必要
-- **マイク権限**: 録音にはマイクアクセス許可が必要
-- **CORS**: AudioWorklet ファイルは同一オリジンで提供
+- HTTPS またはローカル開発用の localhost で開く。
+- 「音声を開始」を押すと音声を初期化し、マイクへのアクセスを求める。許可が必要。
+- 2 つの Worklet はアプリと同じオリジンから配信する。GitHub Pages では分離を有効にするため初回に再読み込みが発生することがある。
 
 ## 開発環境の意図的な選択と未整備
 
@@ -380,12 +370,11 @@ AudioWorklet 対応が必須:
 | 参照用 C++ 同梱 | `opencollidoscope/` は Web ビルド対象外 |
 | Pages デプロイ | `publish-pages.yml` は build のみ。品質ゲートは CI が担当 |
 
-### 未整備（導入予定）
+### 未実装の項目と検討事項
 
-| 項目 | 現状 | 導入目安 |
+| 項目 | 現状 | 検討内容 |
 | --- | --- | --- |
-| E2E テスト | Playwright は MCP のみ | 主要ユーザーフロー実装後 |
-| カバレッジ閾値 | レポート生成済み、閾値未設定 | テストが一定数増えた段階 |
+| カバレッジ閾値 | レポート生成済み、閾値未設定 | 対象と基準値の選定 |
 | Phase 2（Wave 1） | 単一エンジン（Wave 0）のみ | デュアルエンジン・縦分割レイアウト |
 | C++ デバッグショートカット | 未移植（PC 鍵盤はピアノ演奏専用） | 必要なら別途検討 |
 
