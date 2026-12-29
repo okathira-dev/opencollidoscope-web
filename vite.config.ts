@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-const root = resolve(__dirname, "src");
-const outDir = resolve(__dirname, "dist");
+const root = resolve(import.meta.dirname, "src");
+const outDir = resolve(import.meta.dirname, "dist");
 
 const crossOriginIsolationHeaders = {
   "Cross-Origin-Opener-Policy": "same-origin",
@@ -13,7 +13,10 @@ const crossOriginIsolationHeaders = {
 };
 
 function coiServiceWorkerPlugin(): Plugin {
-  const filePath = resolve(__dirname, "node_modules/coi-serviceworker/coi-serviceworker.min.js");
+  const filePath = resolve(
+    import.meta.dirname,
+    "node_modules/coi-serviceworker/coi-serviceworker.min.js",
+  );
 
   return {
     name: "coi-serviceworker",
