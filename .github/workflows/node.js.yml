@@ -18,6 +18,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -27,3 +28,5 @@ jobs:
       - run: pnpm run check
       - run: pnpm run test:coverage
       - run: pnpm run build
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm run test:e2e
