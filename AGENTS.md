@@ -18,7 +18,7 @@ Node.js と pnpm のバージョンは [package.json](package.json) の `engines
 
 - 文書のみの変更は `pnpm lint-md` で検査する。
 - コード変更後は `pnpm check` で Biome、アプリ・Worklet・Vite/Vitest 設定の型、Markdown を検査する。ロジックを変更したら対象の近くに回帰テストを置き、`pnpm test` を実行する。
-- [CI](.github/workflows/node.js.yml) と同じ検証は `node --test .github/scripts/dependabot-pages.test.mjs`、`pnpm check`、`pnpm test:coverage`、`pnpm build` の順に行う。
+- [CI](.github/workflows/node.js.yml) と同じ検証は `node --test .github/scripts/dependabot-pages.test.mjs`、`pnpm check`、`pnpm test:coverage`、`pnpm build`、`pnpm test:e2e` の順に行う。E2E の初回と Playwright 更新後は `pnpm exec playwright install chromium --only-shell` でブラウザーを用意する。
 - 録音・再生や配信方法を変更したら、ブラウザーで音声開始、録音、波形の範囲選択、鍵盤再生を確認する。Pages ではサブパスから両 Worklet と `coi-serviceworker.min.js` を読み込めることも確認する。
 
 コミット、push、PR 作成やマージ、公開、リポジトリ設定の変更は、依頼された範囲で行う。

@@ -43,7 +43,11 @@ pnpm dev          # dev server (Vite root is src/)
 pnpm check        # Biome + tsc + markdownlint
 pnpm test         # Vitest
 pnpm build
+pnpm exec playwright install chromium --only-shell  # once per Playwright version
+pnpm test:e2e     # run against the latest build in dist/
 ```
+
+The browser tests use a synthetic microphone in headless Chromium. They check recording, waveform selection and audible output with and without cross-origin isolation, plus preset persistence after a reload.
 
 Intentional trade-offs and gaps not yet implemented are documented in [docs/web-spec.md](docs/web-spec.md) under **開発環境の意図的な選択と未整備**.
 
